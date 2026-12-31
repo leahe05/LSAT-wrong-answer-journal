@@ -1,1 +1,56 @@
-# LSAT-wrong-answer-journal
+<p align="center"><img src="images/icon-192.png" width="120" alt="LSAT journal logo: a cat holding a blue LSAT book"></p>
+
+# LSAT journal
+
+A wrong answer journal for the LSAT. Screenshot the question you missed and it types itself out. Then retest yourself until you get it right.
+
+**[Open LSAT journal](https://leahe05.github.io/LSAT-wrong-answer-journal/)** (free, sign in with Google)
+
+![The home screen: a desk with a journal, notes, calendar, practice test and stats you can click on](images/readme-desk.png)
+
+## How it works
+
+1. **Add a miss.** Drop in your LawHub screenshots, as many as you need, in any order. The question, passage and answer choices get typed out for you. Fix any typos and mark the right answer.
+2. **Write what happened.** Say why you missed it in your own words, plus one line to remember next time.
+3. **Retest.** Your misses come back as timed practice, with your notes hidden until you finish. Each time you get one right, it waits longer before coming back. Miss it again and it starts over.
+
+## What's on the desk
+
+- **Journal:** every question you've missed, with search and filters
+- **Types:** how to handle each question type, with an example and the trap to watch for
+- **Practice:** questions due today, a quick 10, or LR and RC sections at LSAT pace, with blind review
+- **Week:** a study planner that also shows how many retests are due
+- **Stats:** your PrepTest scores, and which question types and mistakes cost you the most
+- **Notes:** blank pages with tabs for anything else
+
+## Get the app
+
+Click **Get the app** on the site. You don't need an app store.
+
+- **Chrome or Edge:** click Install when the popup comes up.
+- **iPhone or iPad:** tap Share, then Add to Home Screen.
+- **Safari on a Mac:** click File, then Add to Dock.
+
+## Your privacy
+
+- Screenshots are turned into text right on your device.
+- Your journal saves to your Google sign-in, so you can open it on any of your devices. Other people using the app can't see it.
+- You can download a backup any time from the settings button at the top of any section.
+
+## For developers
+
+It's a static site with no build step, hosted on GitHub Pages.
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The whole app: page, styles and code |
+| `firebase.js` | Google sign-in and saving (bundled Firebase) |
+| `firestore.rules` | Lets each person read and write only their own journal |
+| `ocr/` | Reads screenshots in the browser with Tesseract |
+| `sw.js`, `manifest.webmanifest` | Make it installable and keep a saved copy for offline |
+
+## Credits
+
+The plant on the desk is adapted from a model by Rico Cilliers and Eric Chadwick, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+LSAT journal is an independent project and isn't affiliated with LSAC or LawHub.
