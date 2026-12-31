@@ -608,7 +608,7 @@ function menu(s,b){const old=document.querySelector('.menu');if(old){old.remove(
 const lab=(s,b)=>{b.firstChild.textContent=s.selectedOptions[0]?.textContent||''};
 const enh=()=>document.querySelectorAll('select:not([data-e])').forEach(s=>{s.dataset.e=1;const b=document.createElement('button');b.type='button';b.className='sel';b.setAttribute('aria-haspopup','listbox');b.setAttribute('aria-expanded','false');const p=s.closest('label'),n=p?p.firstChild.textContent.trim():s.getAttribute('aria-label');b.title=n||'';b.innerHTML='<span></span>'+chev;lab(s,b);s.after(b);b.onclick=e=>{e.preventDefault();menu(s,b)};b.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();menu(s,b)}}});
 const mo=new MutationObserver(enh);mo.observe(document.body,{childList:true,subtree:true});
-addEventListener('pagehide',()=>{noteFlush();pgFlush()});document.addEventListener('visibilitychange',()=>{if(document.hidden){noteFlush();pgFlush()}});
+for(const n of['pagehide','savenow'])addEventListener(n,()=>{noteFlush();pgFlush()});document.addEventListener('visibilitychange',()=>{if(document.hidden){noteFlush();pgFlush()}});
 if(!location.hash||location.hash==='#home')document.body.classList.add('home');
 // ---- connect
 const say=m=>{$('msgt').textContent=m||'';$('msg').hidden=!m};
