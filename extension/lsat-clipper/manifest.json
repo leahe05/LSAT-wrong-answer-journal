@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LSAT journal clipper",
-  "version": "1.5",
+  "version": "1.6",
   "description": "Take a picture of the practice question you missed and send it to your LSAT journal.",
   "icons": {"16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png"},
   "action": {"default_popup": "popup.html", "default_title": "LSAT journal clipper", "default_icon": {"16": "icon16.png", "32": "icon32.png"}},

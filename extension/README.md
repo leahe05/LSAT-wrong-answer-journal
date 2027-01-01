@@ -12,7 +12,7 @@ A Chrome extension that takes a picture of the practice question on your screen 
 ## How it works
 
 - **Take a picture:** it finds the biggest zoom where the whole question fits, takes one picture, and puts your zoom back.
-- **Draw a box:** on sites with menus or comments, draw around the question once. It uses the same box the next time.
+- **Draw a box:** for sites with menus or comments. It takes the picture first and opens it in its own tab, where you draw around the part you want to keep.
 - **Send to my journal:** your pictures open in Add a miss, where the text is read on your device.
 
 It only takes a picture when you click or use the shortcut (Option + Shift + S on a Mac, Alt + Shift + S on Windows). It doesn't scroll, read the page's text, or run by itself.
@@ -22,7 +22,7 @@ It only takes a picture when you click or use the shortcut (Option + Shift + S o
 | `manifest.json` | Name, permissions and shortcut |
 | `background.js` | Finds the zoom, takes the picture and crops it |
 | `popup.html`, `popup.js` | The window you see when you click the cat |
-| `picker.js` | Lets you draw a box around the question |
+| `crop.html`, `crop.js` | Shows the picture so you can draw a box on it |
 | `journal.js` | Hands the pictures to the journal |
 
 For your own study only. Not affiliated with LSAC or LawHub.

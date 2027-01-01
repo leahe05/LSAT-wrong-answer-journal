@@ -6,6 +6,12 @@ A wrong answer journal for the LSAT. Screenshot the question you missed and it t
 
 **[Open LSAT journal](https://leahe05.github.io/LSAT-wrong-answer-journal/)** (free, sign in with Google)
 
+## Watch the demo
+
+[![Play the LSAT journal demo video](images/demo-poster.jpg)](https://leahe05.github.io/LSAT-wrong-answer-journal/video/demo.mp4)
+
+Click the picture to play it (1 minute 18 seconds, with sound).
+
 ![The home screen: a desk with a journal, notes, calendar, practice test and stats you can click on](images/readme-desk.png)
 
 ## How it works

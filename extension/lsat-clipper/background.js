@@ -14,7 +14,7 @@ async function badge() {
 }
 store.onChanged.addListener(c => c.shots && badge());
 chrome.runtime.onStartup.addListener(badge);
-chrome.runtime.onInstalled.addListener(badge);
+chrome.runtime.onInstalled.addListener(() => { badge(); store.remove(['areas', 'crop']); });
 
 const toUrl = async blob => {
   const b = new Uint8Array(await blob.arrayBuffer()); let s = '';
@@ -61,30 +61,30 @@ async function fitZoom(id, old, hub) {
   }
   return { zoom: Math.min(old, .67), fits: false };
 }
-// The zoom you had before drawing a box, so it can be put back after.
-const before = { async get(id) { return (await chrome.storage.session.get('z' + id))['z' + id]; }, set: (id, v) => chrome.storage.session.set({ ['z' + id]: v }), drop: id => chrome.storage.session.remove('z' + id) };
-async function unzoom(id) { const z = await before.get(id); await before.drop(id); if (z) await chrome.tabs.setZoom(id, z).catch(() => {}); }
-
-async function take(tab) {
+// Zoom out if needed, take one picture of the tab, and put the zoom back.
+async function photo(tab) {
   const host = hostOf(tab.url);
   if (!host) throw Error('This page can’t be pictured. Open a question first.');
-  const { areas = {}, shots = [] } = await store.get(['areas', 'shots']);
   await page(tab.id, () => document.getElementById('lsat-clip-note')?.remove());
   await wait(80);
-  const a = areas[host], hub = isLawhub(host), old = await before.get(tab.id) || await chrome.tabs.getZoom(tab.id);
-  let url, fits = true, low = false; // low: the first picture was taken while scrolled down
+  const hub = isLawhub(host), old = await chrome.tabs.getZoom(tab.id);
+  let url, f;
   try {
-    const f = a ? { zoom: a.z || old, fits: hub } : await fitZoom(tab.id, old, hub); fits = f.fits; low = hub && !!f.moved && !shots.length;
+    f = await fitZoom(tab.id, old, hub);
     if (Math.abs(f.zoom - await chrome.tabs.getZoom(tab.id)) > .01) await chrome.tabs.setZoom(tab.id, f.zoom);
     if (Math.abs(f.zoom - old) > .01) await wait(450);
     url = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
-  } finally { await before.drop(tab.id); if (Math.abs(await chrome.tabs.getZoom(tab.id) - old) > .01) await chrome.tabs.setZoom(tab.id, old).catch(() => {}); }
+  } finally { if (Math.abs(await chrome.tabs.getZoom(tab.id) - old) > .01) await chrome.tabs.setZoom(tab.id, old).catch(() => {}); }
+  return { url, hub, fits: f.fits, moved: !!f.moved };
+}
+async function take(tab) {
+  const { url, hub, fits, moved } = await photo(tab), { shots = [] } = await store.get('shots');
+  const low = hub && moved && !shots.length; // the first picture was taken while scrolled down
   const b = await createImageBitmap(await (await fetch(url)).blob());
-  let x0 = 0, y0 = 0, x1 = b.width, y1 = b.height;
-  if (a) { x0 = Math.round(a.x * b.width); y0 = Math.round(a.y * b.height); x1 = Math.round((a.x + a.w) * b.width); y1 = Math.round((a.y + a.h) * b.height); }
-  else if (hub) { const c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); x0 = menuEdge(x, b.width, b.height); }
-  const c = new OffscreenCanvas(x1 - x0, y1 - y0);
-  c.getContext('2d').drawImage(b, -x0, -y0);
+  let x0 = 0;
+  if (hub) { const c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0); x0 = menuEdge(x, b.width, b.height); }
+  const c = new OffscreenCanvas(b.width - x0, b.height);
+  c.getContext('2d').drawImage(b, -x0, 0);
   shots.push(await toUrl(await c.convertToBlob({ type: 'image/png' })));
   await store.set({ shots });
   await page(tab.id, note, [shots.length, fits, low]);
@@ -101,17 +101,15 @@ function note(n, fits, low) {
 
 // one picture at a time, so fast clicks don't overwrite each other
 let line = Promise.resolve();
-const snap = tab => { const p = line.then(() => take(tab)); line = p.catch(() => {}); return p; };
-// zoom out first, then draw, so the box goes around the whole question
-async function pick(tab) {
-  const old = await before.get(tab.id) || await chrome.tabs.getZoom(tab.id);
-  await before.set(tab.id, old);
-  try {
-    const f = await fitZoom(tab.id, old, isLawhub(hostOf(tab.url)));
-    if (Math.abs(f.zoom - await chrome.tabs.getZoom(tab.id)) > .01) { await chrome.tabs.setZoom(tab.id, f.zoom); await wait(250); }
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['picker.js'] });
-  } catch (e) { await unzoom(tab.id); throw e; }
-}
+const queue = f => { const p = line.then(f); line = p.catch(() => {}); return p; };
+const snap = tab => queue(() => take(tab));
+// Take the picture first, then open it in our own tab so you can draw the box there.
+const pick = tab => queue(async () => {
+  const { url } = await photo(tab), id = String(Date.now());
+  await store.set({ crop: { id, url, tab: tab.id } });
+  const t = await chrome.tabs.get(tab.id);
+  await chrome.tabs.create({ url: 'crop.html?' + id, windowId: t.windowId, index: t.index + 1, openerTabId: t.id });
+});
 
 async function send() {
   await store.set({ send: Date.now() });
@@ -126,7 +124,7 @@ async function send() {
 }
 
 chrome.runtime.onMessage.addListener((m, from, reply) => {
-  const act = { snap: () => snap(m.tab || from.tab), pick: () => pick(m.tab), zoom: () => chrome.tabs.getZoom(from.tab.id), unzoom: () => unzoom(from.tab.id), send }[m.do];
+  const act = { snap: () => snap(m.tab || from.tab), pick: () => pick(m.tab), send }[m.do];
   if (!act) return;
   act().then(v => reply({ ok: 1, v }), e => reply({ err: e.message }));
   return true;
