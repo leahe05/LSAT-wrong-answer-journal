@@ -47,6 +47,7 @@ It's a static site with no build step, hosted on GitHub Pages.
 | `index.html` | The page itself |
 | `css/style.css` | How everything looks |
 | `js/app.js` | How everything works: journal, practice, week, stats and notes |
+| `js/autoplan.js` | Puts due retests on the week by itself |
 | `js/gcal.js` | Keeps the week planner in step with Google Calendar |
 | `js/install.js` | The Get the app button's install popup |
 | `firebase.js` | Google sign-in and saving (bundled Firebase) |
