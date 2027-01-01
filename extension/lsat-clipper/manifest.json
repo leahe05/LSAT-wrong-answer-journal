@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "LSAT journal clipper",
+  "version": "1.5",
+  "description": "Take a picture of the practice question you missed and send it to your LSAT journal.",
+  "icons": {"16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png"},
+  "action": {"default_popup": "popup.html", "default_title": "LSAT journal clipper", "default_icon": {"16": "icon16.png", "32": "icon32.png"}},
+  "background": {"service_worker": "background.js"},
+  "permissions": ["activeTab", "scripting", "storage", "unlimitedStorage"],
+  "host_permissions": ["https://leahe05.github.io/LSAT-wrong-answer-journal/*"],
+  "content_scripts": [{"matches": ["https://leahe05.github.io/LSAT-wrong-answer-journal/*"], "js": ["journal.js"]}],
+  "commands": {"snap": {"suggested_key": {"default": "Alt+Shift+S"}, "description": "Take a picture of the question"}}
+}

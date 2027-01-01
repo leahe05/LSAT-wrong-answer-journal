@@ -31,6 +31,12 @@ Click **Get the app** on the site. You don't need an app store.
 - **iPhone or iPad:** tap Share, then Add to Home Screen.
 - **Safari on a Mac:** click File, then Add to Dock.
 
+## Get the Chrome extension
+
+Click the cat on a practice question, and it goes straight into your journal without a screenshot. It works best on LawHub.
+
+Download it and follow the steps in [`extension/`](extension/), or open **Add a miss** on the site.
+
 ## Your privacy
 
 - Screenshots are turned into text right on your device.
@@ -53,6 +59,7 @@ It's a static site with no build step, hosted on GitHub Pages.
 | `js/install.js` | The Get the app button's install popup |
 | `firebase.js` | Google sign-in and saving (bundled Firebase) |
 | `firestore.rules` | Lets each person read and write only their own journal |
+| `extension/` | The Chrome extension, its code and the download |
 | `ocr/` | Reads screenshots in the browser with Tesseract |
 | `sw.js`, `manifest.webmanifest` | Make it installable and keep a saved copy for offline |
 
