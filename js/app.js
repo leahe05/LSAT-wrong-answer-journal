@@ -426,6 +426,14 @@ for(const n of['pagehide','savenow'])addEventListener(n,()=>{noteFlush();pgFlush
 if(!location.hash||location.hash==='#home')document.body.classList.add('home');
 window.startPlan?.({S,all,conf,put,del,draw,toast,esc,add,today,pd,pl,mon,$,ui,A,dlg,testable,isReady:()=>ready});
 window.startCalendar?.({S,all,conf,put,del,draw,toast,esc,add,today,hm,$,ui,A,isReady:()=>ready});
+// ---- pictures sent from the browser extension
+addEventListener('message',async e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data?.lsatClip;if(m!=='ask'&&m!=='pics')return;const re=x=>postMessage({lsatJournal:x},location.origin);
+  if(!ready)return re('wait');
+  const d=ed&&!ed.id&&!ed.files.length?readEd():null,full=ed&&(!d||d.question||d.stimulus||d.passage||d.notes||d.choices.some(Boolean)),why=run?'Finish or leave your test first, then send your pictures again.':full?'Save or close this question first, then send your pictures again.':!ed&&ls.get('draft')?'You have a question you didn’t finish. Save or discard it first, then send your pictures again.':'';
+  if(why){if(!ed&&!run)go('journal');if(ed&&$('rs')){$('rs').textContent=why;$('rs').scrollIntoView({block:'center'})}else toast(why);return re('busy')}
+  if(m==='ask')return re('ok');
+  const fs=await Promise.all((e.data.pics||[]).filter(u=>/^data:image\/png;base64,/.test(u)).map(async(u,i)=>new File([await(await fetch(u)).blob()],`question-${i+1}.png`,{type:'image/png'})));
+  if(tour>=0)tourAt(-1);if(fs.length)addFiles(fs);re('got')});
 // ---- connect
 const say=m=>{$('msgt').textContent=m||'';$('msg').hidden=!m};
 (async()=>{const use=n=>window.claude?.use?Promise.resolve(claude.use(n)).catch(()=>null):Promise.resolve(null);
