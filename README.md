@@ -36,6 +36,7 @@ Click **Get the app** on the site. You don't need an app store.
 - Screenshots are turned into text right on your device.
 - Your journal saves to your Google sign-in, so you can open it on any of your devices. Other people using the app can't see it.
 - If you connect Google Calendar, the app can only see and change the "LSAT journal" calendar it makes. It can't see your other events.
+- You can delete your account and everything in it from Goal and backup in Stats.
 - You can download a backup any time from Goal and backup in Stats.
 
 ## For developers
