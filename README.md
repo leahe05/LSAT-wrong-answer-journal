@@ -2,7 +2,7 @@
 
 # LSAT journal
 
-A wrong answer journal for the LSAT. Screenshot the question you missed and it types itself out. Then retest yourself until you get it right.
+A wrong answer journal for the LSAT. Screenshot the question you missed and it types itself out. Then retest yourself until you get it right. There's also a [Chrome extension](#the-chrome-extension) that sends questions to your journal in a click.
 
 **[Open LSAT journal](https://leahe05.github.io/LSAT-wrong-answer-journal/)** (free, sign in with Google)
 
@@ -37,11 +37,45 @@ Click **Get the app** on the site. You don't need an app store.
 - **iPhone or iPad:** tap Share, then Add to Home Screen.
 - **Safari on a Mac:** click File, then Add to Dock.
 
-## Get the Chrome extension
+## The Chrome extension
 
-Click the cat on a practice question, and it goes straight into your journal without a screenshot. It works best on LawHub.
+The extension saves you from taking screenshots. Click the cat on a practice question, and the question opens in your journal, already typed out. It works best on LawHub, but you can use it on 7Sage and other sites too.
 
-Download it and follow the steps in [`extension/`](extension/), or open **Add a miss** on the site.
+![The extension's window open on a made-up practice question, with the buttons Take a picture and Draw a box](images/readme-ext.png)
+
+### How to use it
+
+1. Open a question and scroll the text and the answers to the top.
+2. Click the cat, then **Take a picture**. If the question is too long for your screen, it zooms out until everything fits, takes the picture, and puts your zoom back.
+3. Still doesn't fit? Scroll down and take another. You can send as many as you need.
+4. Click **Send to my journal**. Check for typos, mark the right answer, and save.
+
+You can also take a picture with Option + Shift + S on a Mac, or Alt + Shift + S on Windows.
+
+### Draw a box
+
+Some sites have menus or comments around the question. Click **Draw a box** instead. It takes the picture first and opens it in a new tab, where you draw around the part you want to keep.
+
+![The picture in its own tab, with a red box drawn around the question and its answers](images/readme-box.png)
+
+### Add it to Chrome
+
+It isn't in the Chrome Web Store, so you add it yourself. It only works on a computer.
+
+1. Download [lsat-clipper.zip](https://leahe05.github.io/LSAT-wrong-answer-journal/extension/lsat-clipper.zip) and unzip it. Put the folder somewhere you won't delete it.
+2. Go to `chrome://extensions` and turn on **Developer mode** at the top right.
+3. Click **Load unpacked** and choose the `lsat-clipper` folder.
+4. Click the puzzle piece next to the address bar and pin the cat.
+
+To update it, download it again, replace your old folder, and click the round arrow on `chrome://extensions`.
+
+### What it can see
+
+- It only takes a picture when you click or use the shortcut. It never runs by itself.
+- It takes a picture of the tab you're on. It doesn't copy the page's text, scroll, or open other questions. It only measures how tall the page is, so it knows how far to zoom out.
+- The pictures stay in your browser until you send them to your journal.
+
+The code is in [`extension/`](extension/).
 
 ## Your privacy
 
