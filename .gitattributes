@@ -1,0 +1,5 @@
+# Other people's code, left out of GitHub's language stats
+firebase.js linguist-vendored
+purify.min.js linguist-vendored
+ocr/*.min.js linguist-vendored
+ocr/core.wasm.js linguist-vendored

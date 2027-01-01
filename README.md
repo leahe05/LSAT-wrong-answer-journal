@@ -43,7 +43,10 @@ It's a static site with no build step, hosted on GitHub Pages.
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The whole app: page, styles and code |
+| `index.html` | The page itself |
+| `css/style.css` | How everything looks |
+| `js/app.js` | How everything works: journal, practice, week, stats and notes |
+| `js/install.js` | The Get the app button's install popup |
 | `firebase.js` | Google sign-in and saving (bundled Firebase) |
 | `firestore.rules` | Lets each person read and write only their own journal |
 | `ocr/` | Reads screenshots in the browser with Tesseract |
