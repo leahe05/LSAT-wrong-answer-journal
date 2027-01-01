@@ -21,8 +21,8 @@ It only takes a picture when you click or use the shortcut (Option + Shift + S o
 | --- | --- |
 | `manifest.json` | Name, permissions and shortcut |
 | `background.js` | Finds the zoom, takes the picture and crops it |
-| `popup.html`, `popup.js` | The window you see when you click the cat |
-| `crop.html`, `crop.js` | Shows the picture so you can draw a box on it |
+| `popup.html`, `popup.css`, `popup.js` | The window you see when you click the cat |
+| `crop.html`, `crop.css`, `crop.js` | Shows the picture so you can draw a box on it |
 | `journal.js` | Hands the pictures to the journal |
 
 For your own study only. Not affiliated with LSAC or LawHub.

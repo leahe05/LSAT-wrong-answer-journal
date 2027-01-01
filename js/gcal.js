@@ -10,7 +10,7 @@ const gScript=()=>{if(G_ID&&!document.getElementById('gsi')){const s=document.cr
 function gBar(){if(!G_ID)return'';gScript();const g=gOn();
   if(!g)return'<div class="gbar"><button class="b" data-a="gconnect">Connect Google Calendar</button><span class="sm soft">Your plan shows up next to everything else you have on.</span></div>';
   const m=gBusy?'Syncing with Google Calendar…':gErr||(gLive()&&!gDirty?'In your Google Calendar':gDirty?'You have changes that aren’t in Google Calendar yet':'Connected to Google Calendar');
-  return`<div class="gbar"><span${gErr?' style="color:var(--red)"':''}>${esc(m)}</span><button class="b" data-a="gconnect" ${gBusy?'disabled':''}>Sync now</button><a class="ln" href="https://calendar.google.com/calendar/r" target="_blank" rel="noopener">Open it</a><button class="ln" data-a="goff">Disconnect</button></div>`}
+  return`<div class="gbar"><span${gErr?' class="c-red"':''}>${esc(m)}</span><button class="b" data-a="gconnect" ${gBusy?'disabled':''}>Sync now</button><a class="ln" href="https://calendar.google.com/calendar/r" target="_blank" rel="noopener">Open it</a><button class="ln" data-a="goff">Disconnect</button></div>`}
 const gPaint=()=>{const b=document.querySelector('.gbar');if(b)b.outerHTML=gBar()};
 function gAsk(then){const o=window.google?.accounts?.oauth2;if(!o)return toast('Google is still loading. Try again in a second.');
   const fail=m=>{gErr='';gPaint();if(m)toast(m)};
