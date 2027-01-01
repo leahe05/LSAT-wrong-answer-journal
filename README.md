@@ -35,6 +35,7 @@ Click **Get the app** on the site. You don't need an app store.
 
 - Screenshots are turned into text right on your device.
 - Your journal saves to your Google sign-in, so you can open it on any of your devices. Other people using the app can't see it.
+- If you connect Google Calendar, the app can only see and change the "LSAT journal" calendar it makes. It can't see your other events.
 - You can download a backup any time from the settings button at the top of any section.
 
 ## For developers
@@ -46,6 +47,7 @@ It's a static site with no build step, hosted on GitHub Pages.
 | `index.html` | The page itself |
 | `css/style.css` | How everything looks |
 | `js/app.js` | How everything works: journal, practice, week, stats and notes |
+| `js/gcal.js` | Keeps the week planner in step with Google Calendar |
 | `js/install.js` | The Get the app button's install popup |
 | `firebase.js` | Google sign-in and saving (bundled Firebase) |
 | `firestore.rules` | Lets each person read and write only their own journal |
