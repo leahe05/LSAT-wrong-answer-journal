@@ -429,6 +429,8 @@ for(const n of['pagehide','savenow'])addEventListener(n,()=>{noteFlush();pgFlush
 if(!location.hash||location.hash==='#home')document.body.classList.add('home');
 window.startPlan?.({S,all,conf,put,del,draw,toast,esc,add,today,pd,pl,mon,$,ui,A,dlg,testable,isReady:()=>ready});
 window.startCalendar?.({S,all,conf,put,del,draw,toast,esc,add,today,hm,$,ui,A,isReady:()=>ready});
+// ---- fill the screen only when the browser is zoomed out (the page is then wider than its window)
+const fit=()=>document.documentElement.classList.toggle('out',outerWidth>0&&innerWidth>outerWidth*1.04);fit();addEventListener('resize',fit);
 // ---- pictures sent from the browser extension
 addEventListener('message',async e=>{if(e.source!==window||e.origin!==location.origin)return;const m=e.data?.lsatClip;if(m!=='ask'&&m!=='pics')return;const re=x=>postMessage({lsatJournal:x},location.origin);
   if(!ready)return re('wait');
