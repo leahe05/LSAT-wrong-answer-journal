@@ -25,7 +25,7 @@ function split(c){const W=c.width,H=c.height,d=c.getContext('2d',{willReadFreque
   if(!best)return[c];const mid=Math.round((best[0]+best[1])/2);return[[0,mid],[mid,W]].map(([p,q])=>{const o=document.createElement('canvas'),pad=20;o.width=q-p+pad*2;o.height=H;const x=o.getContext('2d');x.fillStyle=`rgb(${bg},${bg},${bg})`;x.fillRect(0,0,o.width,H);x.drawImage(c,p,0,q-p,H,pad,0,q-p,H);return o})}
 function rows(a){a.sort((p,q)=>p.y0-q.y0);const r=[];for(const l of a){const m=r.at(-1),mid=(l.y0+l.y1)/2;if(m&&mid<m.y1&&mid>m.y0){const f=l.x0<m.x0;m.t=f?l.t+' '+m.t:m.t+' '+l.t;m.x0=Math.min(m.x0,l.x0);m.x1=Math.max(m.x1,l.x1);m.y1=Math.max(m.y1,l.y1)}else r.push({...l})}return r}
 function paras(ls,ch){if(!ls.length)return[];const step=[];for(let i=1;i<ls.length;i++)step.push(ls[i].y0-ls[i-1].y1);const h=med(ls.map(l=>l.y1-l.y0)),so=[...step].sort((a,b)=>a-b),low=ch&&ls.length<13&&so.length&&so.at(-1)<so[0]*1.35&&so[0]>h?0:so[Math.floor(step.length*.1)]||0,out=[[ls[0]]];for(let i=1;i<ls.length;i++)step[i-1]>low+h*.42?out.push([ls[i]]):out.at(-1).push(ls[i]);return out}
-const join=ls=>ls.map(l=>l.t).join(' ').replace(/(\w)- (?=[a-z])/g,'$1-').replace(/\s+/g,' ').replace(/\|/g,'I').replace(/\s*—\s*/g,'—').trim(),full=ls=>paras(ls).map(join).join('\n\n');
+const join=ls=>ls.map(l=>l.t).join(' ').replace(/(\w)- (?=[a-z])/g,'$1-').replace(/\s+/g,' ').replace(/\|/g,'I').replace(/\s*—\s*/g,'—').replace(/\b(passage [AB])[il1I]s\b/gi,'$1 is').trim(),full=ls=>paras(ls).map(join).join('\n\n');
 const MK=/^[^\w]{0,2}([A-E])\s?[)\].:}]\s*(?=\S)/,JUNK=/^(?:[^\w\s"“'‘]{1,3}|[(\[]?[A-EO0QG®©@]{1,2}[)\].}]|[B-Eb-eOo0QG®©@]|[(\[]\w{1,2}[)\]])\s+(?=\S)/;
 function choices(ls){ // 1: lines that open with A) ... E)
   let at=[],want=0;ls.forEach((l,i)=>{const m=l.t.match(MK);if(!m)return;const k='ABCDE'.indexOf(m[1]);if(k===want||(at.length&&k===want+1&&k<5)){at.push([i,k]);want=k+1}});
@@ -38,22 +38,26 @@ const isBlue=(r,g,b)=>b>246&&r>228&&r<246&&g>236&&g<251&&b-r>6; // explanation b
 const isGreen=(r,g,b)=>g>240&&g-r>14&&g-b>8&&r>190,isPink=(r,g,b)=>r>244&&g<236&&b<238&&g>200&&r-g>14; // answer tags
 function runs(ok,n,min){const o=[];let a=-1;for(let i=0;i<=n;i++){if(i<n&&ok(i)){if(a<0)a=i}else if(a>=0){if(i-a>=min)o.push([a,i]);a=-1}}return o}
 const fuse=(rs,gap)=>rs.reduce((o,q)=>{const l=o.at(-1);l&&q[0]-l[1]<=gap?l[1]=q[1]:o.push([...q]);return o},[]);
-function lawhub(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,at=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]]},u=W/1600;
+// A zoomed-out page is as wide as before but everything on it is smaller, so try a few sizes and keep the one that finds the most.
+function lawhub(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;let best=null,top=0;for(const z of[1,.8,.67,.5,.4,.33,.25]){const L=reviewAt(W,H,d,W/1600*z);if(!L)continue;const hit=L.divs.filter(v=>L.tags.some(t=>(t.y0+t.y1)/2>v[0]-6&&(t.y0+t.y1)/2<v[1]+6)).length,n=hit*3+Math.min(L.boxes.length,5)-Math.abs(L.divs.length-hit);if(n>top){top=n;best=L}}
+  // the answer tags are always the same height, so they give the exact size
+  return best&&(reviewAt(W,H,d,med(best.tags.map(t=>t.y1-t.y0))/33)||best)}
+function reviewAt(W,H,d,u){const at=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]]};
   // answer tags
   const tag=new Uint8Array(W*H);for(let i=0,p=0;p<W*H;p++,i+=4)tag[p]=isGreen(d[i],d[i+1],d[i+2])?1:isPink(d[i],d[i+1],d[i+2])?2:0;
-  const rowsHit=fuse(runs(y=>{let k=0;for(let x=Math.floor(W*.3);x<W;x++)if(tag[y*W+x])k++;return k>12},H,2),Math.ceil(7*u)).filter(q=>q[1]-q[0]>=14*u),tags=[];
+  const rowsHit=fuse(runs(y=>{let k=0;for(let x=Math.floor(W*.3);x<W;x++)if(tag[y*W+x])k++;return k>Math.min(12,14*u)},H,2),Math.ceil(7*u)).filter(q=>q[1]-q[0]>=14*u),tags=[];
   for(const[y0,y1]of rowsHit){const cols=fuse(runs(x=>{let k=0;for(let y=y0;y<y1;y++)if(tag[y*W+x])k++;return k>(y1-y0)*.3},W,2),Math.ceil(14*u)).filter(q=>q[1]-q[0]>30*u);if(!cols.length)continue;const x0=cols[0][0],x1=cols.at(-1)[1],w=x1-x0,h=y1-y0;if(w/h<1.4||w/h>7||w>W*.35)continue;let g=0,p=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const t=tag[y*W+x];t===1?g++:t===2&&p++}if((g+p)/(w*h)<.35)continue;tags.push({x0,x1,y0,y1,ok:g>p,sel:w/h>3})}
   if(!tags.length)return null;
   const right=med(tags.map(t=>t.x1));
   // the thin line between each letter and its choice
-  const line=x=>runs(y=>{const[a,b,c]=at(x,y),v=(a+b+c)/3;if(v>247||v<195||Math.max(a,b,c)-Math.min(a,b,c)>14)return false;const l=at(Math.max(0,x-4),y),r=at(Math.min(W-1,x+4),y);return Math.min(...l)>v+4&&Math.min(...r)>v+4},H,18);
+  const line=x=>runs(y=>{const[a,b,c]=at(x,y),v=(a+b+c)/3;if(v>247||v<195||Math.max(a,b,c)-Math.min(a,b,c)>14)return false;const l=at(Math.max(0,x-4),y),r=at(Math.min(W-1,x+4),y);return Math.min(...l)>v+4&&Math.min(...r)>v+4},H,Math.max(9,Math.min(18,20*u)));
   let best=null;for(let x=Math.floor(right*.4);x<right-60;x++){const ls=line(x).filter(l=>tags.some(t=>(t.y0+t.y1)/2>l[0]-6&&(t.y0+t.y1)/2<l[1]+6)),n=ls.reduce((s,l)=>s+l[1]-l[0],0);if(ls.length&&(!best||n>best.n))best={x,n}}
-  if(!best)return null;const dx=best.x;let divs=line(dx);
+  if(!best)return null;const dx=best.x;let divs=line(dx).filter(l=>tags.some(t=>(t.y0+t.y1)/2>l[0]-6&&(t.y0+t.y1)/2<l[1]+6)||l[1]-l[0]>28*u);if(!divs.length)return null;
   // panel edges
   let side=0;const navy=x=>{let k=0,n=0;for(let y=Math.floor(H*.45);y<H*.85;y+=3){n++;if(Math.max(...at(x,y))<90)k++}return k/n>.45};for(let x=0;x<W*.35;x++)if(navy(x))side=x+1;if(side)side+=2;
   const wide=y=>{let k=0,n=0;for(let x=side+Math.floor((W-side)*.06);x<side+(right-side)*.97;x+=2){n++;if(Math.min(...at(x,y))<240)k++}return k/n>.8};
-  let top=0,bot=H;const bars=runs(wide,H,Math.max(3,Math.round(3*u))).filter(b=>b[1]<divs[0][0]+30&&b[1]-b[0]<16*u+4);if(bars.length)top=bars.at(-1)[1]+1;
-  const next=runs(y=>{let k=0;for(let x=Math.floor(W*.5);x<W;x++){const[r,g,b]=at(x,y);if(b>140&&b<185&&r<40&&g>80&&g<125)k++}return k>30*u},H,8).filter(b=>b[0]>divs.at(-1)[0]);if(next.length){bot=next.at(-1)[0]-2;for(let y=bot;y>bot-70*u&&y>0;y--){let k=0,n=0;for(let x=Math.floor(side+(W-side)*.04);x<right;x+=3){n++;if(Math.min(...at(x,y))<250)k++}if(k/n>.85){bot=y-1;break}}}
+  let top=0,bot=H;const bars=runs(wide,H,Math.max(u<.9?1:3,Math.round(3*u))).filter(b=>b[1]<divs[0][0]+30&&b[1]-b[0]<16*u+4);if(bars.length)top=bars.at(-1)[1]+1;
+  const next=runs(y=>{let k=0;for(let x=Math.floor(W*.5);x<W;x++){const[r,g,b]=at(x,y);if(b>140&&b<185&&r<60&&g>75&&g<128)k++}return k>30*u},H,Math.min(8,Math.ceil(10*u))).filter(b=>b[0]>divs.at(-1)[0]);if(next.length){bot=next.at(-1)[0]-2;for(let y=bot;y>bot-70*u&&y>0;y--){let k=0,n=0;for(let x=Math.floor(side+(W-side)*.04);x<right;x+=3){n++;if(Math.min(...at(x,y))<250)k++}if(k/n>.85){bot=y-1;break}}}
   divs=divs.filter(l=>l[1]>top&&l[0]<bot);
   // explanation boxes
   const bx=Math.floor(right-Math.max(2,(right-dx)*.006)),bn=Math.max(3,Math.round(6*u)),boxes=fuse(runs(y=>{let k=0;for(let i=1;i<=bn;i++)if(isBlue(...at(bx-i,y)))k++;return k>bn/2},H,2),Math.max(5,Math.round(12*u))).filter(b=>b[1]-b[0]>=14*u&&b[1]>top&&b[0]<bot);
@@ -61,7 +65,7 @@ function lawhub(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d',{willReadF
   const ink=x=>{let k=0;for(let y=top;y<bot;y+=2)if(Math.min(...at(x,y))<200)k++;return k>1};
   const gut=runs(x=>x>side+(W-side)*.12&&x<dx-24*u&&!ink(x),W,Math.round(8*u)).filter(g=>{let k=0;for(let y=top;y<bot;y+=9)if(isBlue(...at(Math.round((g[0]+g[1])/2),y)))k++;return k<2}).filter(g=>g[1]>dx-(right-dx)*.75);
   const cut=gut.length?gut.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]:null;
-  return{W,H,top,bot,side,dx,right,divs,boxes,tags,cut:cut?Math.round((cut[0]+cut[1])/2):Math.round(dx-110*u)}}
+  return{u,W,H,top,bot,side,dx,right,divs,boxes,tags,cut:cut?Math.round((cut[0]+cut[1])/2):Math.round(dx-110*u)}}
 // ---- LawHub's test page: each answer sits in its own shaded box, with the letter to its left
 function testPage(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,at=(x,y)=>{const i=(y*W+x)*4;return[d[i],d[i+1],d[i+2]]},u=W/1600;
   const shade=(x,y)=>{const[r,g,b]=at(x,y),lo=Math.min(r,g,b),hi=Math.max(r,g,b);return lo>=228&&lo<=250&&hi-lo<=6};
@@ -89,11 +93,13 @@ function crop(b,x0,y0,x1,y1,k,hide=[]){const c=document.createElement('canvas'),
 function stemEdge(cv,L,y1){const x0=Math.round(L.right+4),x1=Math.min(L.W,Math.round(L.right+(L.right-L.dx)*.25)),y0=L.top+4,h=Math.round(y1-y0),w=x1-x0;if(w<1||h<8)return x0;const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;for(let x=0;x<w;x++){let k=0;for(let y=0;y<h;y++){const i=(y*w+x)*4;if(Math.min(d[i],d[i+1],d[i+2])<246)k++}if(k>h*.7)return Math.max(x0,x0+x-2)}return x1}
 // the big A to E letter: as it is first, then cut out tightly at a few sizes in case that fails
 function letterShots(cv,x0,y0,x1,y1,k){const w=x1-x0,h=y1-y0,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data,out=[crop(cv,x0,y0,x1,y1,k)];let a=w,b=-1,c=h,e=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(Math.max(d[i],d[i+1],d[i+2])<130){if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>e)e=y}}if(b>a&&e>c)for(const t of[48,32,72])out.push(crop(cv,x0+a-2,y0+c-2,x0+b+3,y0+e+3,t/(e-c+1)));return out}
-async function readHub(w,cv,L,step){const k=Math.min(3,Math.max(1,4700/L.W)),lines=async(...a)=>rows(segs((await w.recognize(crop(cv,...a),{},{text:false,blocks:true})).data.blocks,0)),n=L.divs.length+L.boxes.length+3;let i=0;const go=()=>step(++i/n);
+// the right answer has a green frame: stop the question above its top line
+function stemEnd(cv,L,y1){const x0=Math.round(L.dx),w=Math.round(L.right-L.dx),y0=Math.round(L.top+8*(L.u||1)),h=Math.round(y1-y0);if(h<2||w<2)return y1;const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;for(let y=0;y<h;y++){let k=0;for(let x=0;x<w;x++){const i=(y*w+x)*4;if(Math.min(d[i],d[i+1],d[i+2])<236)k++}if(k>w*.8)return y0+y-1}return y1}
+async function readHub(w,cv,L,step){const su=L.u||L.W/1600,k=Math.min(3,Math.max(1,2.94/su)),lines=async(...a)=>rows(segs((await w.recognize(crop(cv,...a),{},{text:false,blocks:true})).data.blocks,0)),n=L.divs.length+L.boxes.length+3;let i=0;const go=()=>step(++i/n);
   const o={pt:'',snum:'',num:'',stem:'',left:[],ch:{},ex:{}};
   if(L.top>30){const h=(await lines(L.side,Math.max(0,L.top-L.W*.17),L.W,L.top,k)).map(l=>l.t).join(' ');o.pt=h.match(/Prep\s?Test\s*(\d{1,3})/i)?.[1]||'';o.snum=h.match(/Section\s*([1-5])\b/i)?.[1]||'';o.num=h.match(/\b(\d{1,2})\s*of\s*\d{2}\b/i)?.[1]||''}go();
   o.left=(await lines(L.side,L.top,L.cut,L.bot,k)).filter(l=>!/^(prev|next|[\d\s|]+)$/i.test(l.t));go();
-  const edge=8*L.W/1600,parts=[];
+  const edge=8*su,parts=[];
   for(const[y0,y1]of L.divs){const t=L.tags.find(t=>(t.y0+t.y1)/2>y0-6&&(t.y0+t.y1)/2<y1+6),clip=!(L.test&&L.divs.length===5)&&(y0<=L.top+edge*2.5||y1>=L.bot-edge);
     const tx=join(await lines(L.dx+3,Math.max(L.top,y0-4),L.right+4,Math.min(L.bot,y1+4),k,L.tags));
     await w.setParameters({tessedit_pageseg_mode:'10',tessedit_char_whitelist:'ABCDE'});let lt=L.test&&L.divs.length===5?'ABCDE'[L.divs.findIndex(v=>v[0]===y0)]:'';if(!clip&&!lt)for(const a of letterShots(cv,Math.round(L.dx-(L.dx-L.cut)*.72),y0,L.dx-3,y1,k)){lt=((await w.recognize(a)).data.text.match(/[A-E]/)||[''])[0];if(lt)break}await w.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''});
@@ -101,7 +107,7 @@ async function readHub(w,cv,L,step){const k=Math.min(3,Math.max(1,4700/L.W)),lin
   for(const[y0,y1]of L.boxes){parts.push({y:y0,kind:'x',tx:join(await lines(L.cut,Math.max(y0+1,L.top),L.right-1,Math.min(y1-1,L.bot),k)),clip:y0<=L.top+edge*2.5||y1>=L.bot-edge});go()}
   parts.sort((a,b)=>a.y-b.y);const cs=parts.filter(p=>p.kind==='c'),A='ABCDE',known=cs.findIndex(c=>c.lt);cs.forEach((c,j)=>{if(!c.lt&&known>=0)c.lt=A[A.indexOf(cs[known].lt)+j-known]||''});
   let last='';for(const p of parts){if(p.kind==='c'){last=p.lt;if(p.lt)o.ch[p.lt]=p}else{const l=last||(cs[0]?.lt?A[A.indexOf(cs[0].lt)-1]:'');if(l)o.ex[l]=p}}
-  const f=parts[0];if(f?.kind==='c'&&!f.clip&&(f.lt==='A'||!f.lt)&&f.y-L.top>20*L.W/1600)o.stem=join(await lines(L.cut,L.top,L.test?L.edge:stemEdge(cv,L,f.y-2),f.y-2,k));go();return o}
+  const f=parts[0];if(f?.kind==='c'&&!f.clip&&(f.lt==='A'||!f.lt)&&f.y-L.top>20*su)o.stem=join(await lines(L.cut,L.top,L.test?L.edge:stemEdge(cv,L,f.y-2),stemEnd(cv,L,f.y-2),k));go();return o}
 const nm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,''),alike=(a,b)=>{a=nm(a);b=nm(b);if(a===b)return a.length>0;if(a.length<6||b.length<6)return false;const g=t=>{const s=new Set;for(let i=0;i<t.length-1;i++)s.add(t.slice(i,i+2));return s},x=g(a),y=g(b);let k=0;x.forEach(v=>y.has(v)&&k++);return 2*k/(x.size+y.size)>.82};
 // joins two screenshots of the same scrolling text, in either order
 function weave(a,b){if(!a.length)return b;if(!b.length)return a;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(alike(a[i].t,b[j].t)&&(i+1>=a.length||j+1>=b.length||alike(a[i+1].t,b[j+1].t))){const head=i>=j?a.slice(0,i):b.slice(0,j),A=a.slice(i),B=b.slice(j);return[...head,...(A.length>=B.length?A:B)]}return[...a,...b]}
@@ -112,7 +118,7 @@ function mergeHub(ps){const sn=p=>p.stem.match(/^(\d{1,2})[.,]\s/)?.[1]||'',same
   [...A].forEach((l,i)=>{o.choices[i]=ch[l]&&!ch[l].clip?ch[l].tx:'';o.ex[i]=ex[l]&&!ex[l].clip?ex[l].tx:''});
   const q=o.question.match(/^(\d{1,2})[.,]\s+/);if(q){o.num=o.num||q[1];o.question=o.question.slice(q[0].length)}
   const five=left.filter(l=>/^(5|[1-9][05])\s+\S/.test(l.t));if(five.length>2)five.forEach(l=>l.t=l.t.replace(/^\d+\s+/,''));
-  const tx=left.length>16?full(left):join(left),rc=tx.split(/\s+/).length>210;o[rc?'passage':'stimulus']=tx;if(rc)o.sec='RC';o.qtype=guess(o.question,rc);return o}
+  const tx=left.length>16||left.reduce((n,l)=>n+l.t.split(/\s+/).length,0)>180?full(left):join(left),rc=tx.split(/\s+/).length>210;o[rc?'passage':'stimulus']=tx;if(rc)o.sec='RC';o.qtype=guess(o.question,rc);return o}
 const TYPES=[[/parallel|pattern of reasoning|most similar in its reasoning/i,(q)=>/flaw|questionable/i.test(q)?'Parallel flaw':'Parallel reasoning'],[/must be false|cannot be true|could be true except/i,'Must be false'],[/must (also )?be true|follows logically|properly inferred|can be (properly )?(inferred|concluded)/i,'Must be true / inference'],[/if (which one of the following|.*) is assumed|assumed.*(follows|properly)|follows logically if/i,'Sufficient assumption'],[/depends on|requires|relies on|required|necessary|assumption/i,'Necessary assumption'],[/weaken|undermine|calls? into question|casts? .*doubt/i,'Weaken'],[/flaw|vulnerable to criticism|questionable|error (of|in) reasoning/i,'Flaw'],[/principle|proposition/i,'Principle'],[/resolve|reconcile|explain|paradox|discrepancy/i,'Resolve the paradox'],[/evaluat|useful to (know|determine)/i,'Evaluate'],[/statements? above.*support|most strongly supported/i,'Most strongly supported'],[/strengthen|(most|adds?).*support|justif/i,'Strengthen'],[/disagree|point at issue|agree/i,'Point at issue'],[/role|figures in/i,'Role of a statement'],[/main (point|conclusion)|(overall|main) conclusion|expresses the conclusion/i,'Main conclusion'],[/proceeds by|method|technique|responds? (to|by)|argumentative/i,'Method of reasoning']];
 const RCT=[[/main (point|idea)/i,'Main point'],[/primary purpose|main purpose/i,'Primary purpose'],[/both passages|passage [ab]\b/i,'Comparative passages'],[/attitude|stance|tone/i,'Author’s attitude'],[/analogous|most similar to/i,'Analogy / application'],[/meaning|the (word|phrase|term)/i,'Meaning in context'],[/function|in order to|primarily to|organization|structure/i,'Function / structure'],[/weaken|strengthen|undermine/i,'Strengthen / weaken (RC)'],[/infer|suggest|impl|most likely|agree/i,'Passage inference'],[/according to|states|mentions/i,'Stated detail']];
 const guess=(q,rc)=>{for(const[r,t]of rc?RCT:TYPES)if(r.test(q))return typeof t==='function'?t(q):t;return''};
