@@ -86,14 +86,14 @@ function testPage(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d',{willRea
   let divs=all.length>=2?all:same.map(e=>[e.y0,e.y1]);if(divs.length>5)divs=divs.filter(b=>same.some(e=>e.y0<b[1]&&e.y1>b[0])).slice(0,5);
   const wide=y=>{let k=0,n=0;for(let x=Math.floor(W*.06);x<bx1;x+=2){n++;if(Math.min(...at(x,y))<242)k++}return k/n>.8};
   let top=0,bot=H;const bars=runs(wide,H,2).filter(b=>b[1]<divs[0][0]&&b[1]-b[0]<16*u+4);if(bars.length)top=bars.at(-1)[1]+1;
-  const next=runs(y=>{let k=0;for(let x=Math.floor(W*.4);x<W;x++){const[r,g,b]=at(x,y);if(b>130&&b<195&&r<60&&g>70&&g<130)k++}return k>12*u},H,6).filter(b=>b[0]>divs.at(-1)[1]);if(next.length)bot=next[0][0]-4;
+  const next=runs(y=>{let k=0;for(let x=Math.floor(W*.4);x<W;x++){const[r,g,b]=at(x,y);if(b>125&&b<200&&r<90&&g>70&&g<140&&b-r>50)k++}return k>12*u},H,6).filter(b=>b[0]>divs.at(-1)[1]);if(next.length)bot=next[0][0]-4;
   // an answer that runs into the bottom frame is cut off
-  const foot=runs(wide,H,1).find(b=>b[0]>divs.at(-1)[0]+12*u&&b[1]-b[0]<16*u),end=divs.at(-1)[1],dark=y=>{for(let x=bx0+4;x<bx1-4;x++)if(Math.min(...at(x,y))<150)return true};
-  let air=0;while(air<14*u&&!dark(end-4-air))air++;const cutoff=!!foot&&foot[0]-end<18*u&&air<14*u;
+  const line2=y=>{let k=0,n=0;for(let x=Math.floor(W*.06);x<bx1;x+=2){n++;if(Math.min(...at(x,y))<250)k++}return k/n>.9};const foot=runs(line2,H,1).find(b=>b[0]>divs.at(-1)[0]+12*u&&b[1]-b[0]<16*u),end=divs.at(-1)[1],dark=y=>{for(let x=bx0+4;x<bx1-4;x++)if(Math.min(...at(x,y))<150)return true};
+  let air=0;while(air<14*u&&!dark(end-4-air))air++;const cutoff=!!foot&&foot[0]-end<18*u&&air<14*u;if(foot)bot=Math.min(bot,foot[0]-1);
   let side=0;for(let x=0;x<W*.35;x++){let k=0,n=0;for(let y=Math.floor(H*.45);y<H*.85;y+=3){n++;if(Math.max(...at(x,y))<90)k++}if(k/n>.45)side=x+3}
   // the tool strip or scrollbar on the right is one long shaded column
   let edge=W;for(let x=Math.round(bx1+4*u);x<W;x++){let k=0,m=0;for(let y=top;y<bot;y++){const c=at(x,y);if(Math.min(...c)<=250&&Math.min(...c)>150){if(++k>m)m=k}else k=0}if(m>Math.max(60*u,(bot-top)*.12)){edge=x-2;break}}
-  const ink=x=>{let k=0;for(let y=top+2;y<bot;y+=2)if(Math.min(...at(x,y))<170)k++;return k>1};
+  const ink=x=>{let k=0;for(let y=top+2;y<end;y+=2)if(Math.min(...at(x,y))<170)k++;return k>1}; // only beside the answers, so page numbers below don't count
   const gut=runs(x=>x>bx0-W*.16&&x<bx0&&!ink(x),W,Math.max(4,Math.round(5*u))).filter(g=>g[1]<bx0-10*u).sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0];if(!gut)return null;
   // 7Sage puts tabs and a thin line above the question: start reading below the line
   let qtop=top;const u0=Math.max(1,8*u),line=runs(y=>{if(y<=top+u0||y>=divs[0][0]-14*u)return false;let k=0,n=0;for(let x=bx0;x<bx1;x+=2){n++;if(Math.min(...at(x,y))<249)k++}return k/n>.9},H,1).filter(b=>b[1]-b[0]<u0).at(-1);
@@ -127,7 +127,7 @@ function mergeHub(ps){const sn=p=>p.stem.match(/^(\d{1,2})[.,]\s/)?.[1]||'',same
   const better=(n,m)=>!m||(m.clip&&!n.clip)||(m.clip===n.clip&&n.tx.length>m.tx.length),ch={},ex={};
   for(const p of use){o.pt=o.pt||p.pt;o.snum=o.snum||p.snum;if(p.stem.length>o.question.length)o.question=p.stem;left=weave(left,p.left);for(const l of A){if(p.ch[l]&&better(p.ch[l],ch[l]))ch[l]=p.ch[l];if(p.ex[l]&&better(p.ex[l],ex[l]))ex[l]=p.ex[l];if(p.ch[l]?.tag){if(p.ch[l].ok)o.correct=A.indexOf(l);if(p.ch[l].sel)o.picked=A.indexOf(l)}}}
   [...A].forEach((l,i)=>{o.choices[i]=ch[l]&&!ch[l].clip?ch[l].tx:'';o.ex[i]=ex[l]&&!ex[l].clip?ex[l].tx:''});
-  const q=o.question.match(/^(\d{1,2})[.,]\s+/);if(q){o.num=o.num||q[1];o.question=o.question.slice(q[0].length)}
+  const q=o.question.match(/^(\d{1,2})[.,]\s+/);if(q){o.num=o.num||q[1];o.question=o.question.slice(q[0].length)}else o.question=o.question.replace(/^\(\s*\w{1,2}\s*[.,)]*\s*(?=[A-Z])/,''); // a circled question number
   const five=left.filter(l=>/^(5|[1-9][05])\s+\S/.test(l.t));if(five.length>2)five.forEach(l=>l.t=l.t.replace(/^\d+\s+/,''));
   const tx=left.length>16||left.reduce((n,l)=>n+l.t.split(/\s+/).length,0)>180?full(left):join(left),rc=tx.split(/\s+/).length>210;o[rc?'passage':'stimulus']=tx;if(rc)o.sec='RC';o.qtype=guess(o.question,rc);return o}
 const TYPES=[[/parallel|pattern of reasoning|most similar in its reasoning/i,(q)=>/flaw|questionable/i.test(q)?'Parallel flaw':'Parallel reasoning'],[/if (which one of the following|.*) is assumed|assumed.*(follows|properly)|follows logically if/i,'Sufficient assumption'],[/must be false|cannot be true|could be true except/i,'Must be false'],[/must (also )?be true|follows logically|properly inferred|can be (properly )?(inferred|concluded)/i,'Must be true / inference'],[/depends on|requires|relies on|required|necessary|assumption/i,'Necessary assumption'],[/weaken|undermine|calls? into question|casts? .*doubt/i,'Weaken'],[/flaw|vulnerable to criticism|questionable|error (of|in) reasoning/i,'Flaw'],[/principle|proposition/i,'Principle'],[/resolve|reconcile|explain|paradox|discrepancy/i,'Resolve the paradox'],[/evaluat|useful to (know|determine)/i,'Evaluate'],[/statements? above.*support|most strongly supported/i,'Most strongly supported'],[/strengthen|(most|adds?).*support|justif/i,'Strengthen'],[/disagree|point at issue|agree/i,'Point at issue'],[/role|figures in/i,'Role of a statement'],[/main (point|conclusion)|(overall|main) conclusion|expresses the conclusion/i,'Main conclusion'],[/proceeds by|method|technique|responds? (to|by)|argumentative/i,'Method of reasoning']];
