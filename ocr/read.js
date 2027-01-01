@@ -25,7 +25,7 @@ function split(c){const W=c.width,H=c.height,d=c.getContext('2d',{willReadFreque
   if(!best)return[c];const mid=Math.round((best[0]+best[1])/2);return[[0,mid],[mid,W]].map(([p,q])=>{const o=document.createElement('canvas'),pad=20;o.width=q-p+pad*2;o.height=H;const x=o.getContext('2d');x.fillStyle=`rgb(${bg},${bg},${bg})`;x.fillRect(0,0,o.width,H);x.drawImage(c,p,0,q-p,H,pad,0,q-p,H);return o})}
 function rows(a){a.sort((p,q)=>p.y0-q.y0);const r=[];for(const l of a){const m=r.at(-1),mid=(l.y0+l.y1)/2;if(m&&mid<m.y1&&mid>m.y0){const f=l.x0<m.x0;m.t=f?l.t+' '+m.t:m.t+' '+l.t;m.x0=Math.min(m.x0,l.x0);m.x1=Math.max(m.x1,l.x1);m.y1=Math.max(m.y1,l.y1)}else r.push({...l})}return r}
 function paras(ls,ch){if(!ls.length)return[];const step=[];for(let i=1;i<ls.length;i++)step.push(ls[i].y0-ls[i-1].y1);const h=med(ls.map(l=>l.y1-l.y0)),so=[...step].sort((a,b)=>a-b),low=ch&&ls.length<13&&so.length&&so.at(-1)<so[0]*1.35&&so[0]>h?0:so[Math.floor(step.length*.1)]||0,out=[[ls[0]]];for(let i=1;i<ls.length;i++)step[i-1]>low+h*.42?out.push([ls[i]]):out.at(-1).push(ls[i]);return out}
-const join=ls=>ls.map(l=>l.t).join(' ').replace(/(\w)- (?=[a-z])/g,'$1-').replace(/\s+/g,' ').replace(/\|/g,'I').trim(),full=ls=>paras(ls).map(join).join('\n\n');
+const join=ls=>ls.map(l=>l.t).join(' ').replace(/(\w)- (?=[a-z])/g,'$1-').replace(/\s+/g,' ').replace(/\|/g,'I').replace(/\s*—\s*/g,'—').trim(),full=ls=>paras(ls).map(join).join('\n\n');
 const MK=/^[^\w]{0,2}([A-E])\s?[)\].:}]\s*(?=\S)/,JUNK=/^(?:[^\w\s"“'‘]{1,3}|[(\[]?[A-EO0QG®©@]{1,2}[)\].}]|[B-Eb-eOo0QG®©@]|[(\[]\w{1,2}[)\]])\s+(?=\S)/;
 function choices(ls){ // 1: lines that open with A) ... E)
   let at=[],want=0;ls.forEach((l,i)=>{const m=l.t.match(MK);if(!m)return;const k='ABCDE'.indexOf(m[1]);if(k===want||(at.length&&k===want+1&&k<5)){at.push([i,k]);want=k+1}});
@@ -63,6 +63,10 @@ function lawhub(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d',{willReadF
   const cut=gut.length?gut.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0]:null;
   return{W,H,top,bot,side,dx,right,divs,boxes,tags,cut:cut?Math.round((cut[0]+cut[1])/2):Math.round(dx-110*u)}}
 function crop(b,x0,y0,x1,y1,k,hide=[]){const c=document.createElement('canvas'),p=16;c.width=Math.max(1,(x1-x0)*k)+p*2;c.height=Math.max(1,(y1-y0)*k)+p*2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(b,x0,y0,x1-x0,y1-y0,p,p,(x1-x0)*k,(y1-y0)*k);for(const h of hide)x.fillRect(p+(h.x0-x0-5)*k,p+(h.y0-y0-5)*k,(h.x1-h.x0+10)*k,(h.y1-h.y0+10)*k);return c}
+// the question runs wider than the answers, right up to the scrollbar
+function stemEdge(cv,L,y1){const x0=Math.round(L.right+4),x1=Math.min(L.W,Math.round(L.right+(L.right-L.dx)*.25)),y0=L.top+4,h=Math.round(y1-y0),w=x1-x0;if(w<1||h<8)return x0;const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data;for(let x=0;x<w;x++){let k=0;for(let y=0;y<h;y++){const i=(y*w+x)*4;if(Math.min(d[i],d[i+1],d[i+2])<246)k++}if(k>h*.7)return Math.max(x0,x0+x-2)}return x1}
+// the big A to E letter: as it is first, then cut out tightly at a few sizes in case that fails
+function letterShots(cv,x0,y0,x1,y1,k){const w=x1-x0,h=y1-y0,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(x0,y0,w,h).data,out=[crop(cv,x0,y0,x1,y1,k)];let a=w,b=-1,c=h,e=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(Math.max(d[i],d[i+1],d[i+2])<130){if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>e)e=y}}if(b>a&&e>c)for(const t of[48,32,72])out.push(crop(cv,x0+a-2,y0+c-2,x0+b+3,y0+e+3,t/(e-c+1)));return out}
 async function readHub(w,cv,L,step){const k=Math.min(3,Math.max(1,3400/L.W)),lines=async(...a)=>rows(segs((await w.recognize(crop(cv,...a),{},{text:false,blocks:true})).data.blocks,0)),n=L.divs.length+L.boxes.length+3;let i=0;const go=()=>step(++i/n);
   const o={pt:'',snum:'',num:'',stem:'',left:[],ch:{},ex:{}};
   if(L.top>30){const h=(await lines(L.side,Math.max(0,L.top-L.W*.17),L.W,L.top,k)).map(l=>l.t).join(' ');o.pt=h.match(/Prep\s?Test\s*(\d{1,3})/i)?.[1]||'';o.snum=h.match(/Section\s*([1-5])\b/i)?.[1]||'';o.num=h.match(/\b(\d{1,2})\s*of\s*\d{2}\b/i)?.[1]||''}go();
@@ -70,12 +74,12 @@ async function readHub(w,cv,L,step){const k=Math.min(3,Math.max(1,3400/L.W)),lin
   const edge=8*L.W/1600,parts=[];
   for(const[y0,y1]of L.divs){const t=L.tags.find(t=>(t.y0+t.y1)/2>y0-6&&(t.y0+t.y1)/2<y1+6),clip=y0<=L.top+edge*2.5||y1>=L.bot-edge;
     const tx=join(await lines(L.dx+3,Math.max(L.top,y0-4),L.right+4,Math.min(L.bot,y1+4),k,L.tags));
-    await w.setParameters({tessedit_pageseg_mode:'10',tessedit_char_whitelist:'ABCDE'});const lt=clip?'':((await w.recognize(crop(cv,Math.round(L.dx-(L.dx-L.cut)*.72),y0,L.dx-3,y1,k))).data.text.match(/[A-E]/)||[''])[0];await w.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''});
+    await w.setParameters({tessedit_pageseg_mode:'10',tessedit_char_whitelist:'ABCDE'});let lt='';if(!clip)for(const a of letterShots(cv,Math.round(L.dx-(L.dx-L.cut)*.72),y0,L.dx-3,y1,k)){lt=((await w.recognize(a)).data.text.match(/[A-E]/)||[''])[0];if(lt)break}await w.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''});
     parts.push({y:y0,kind:'c',lt,tx,clip,ok:t?.ok,sel:t?.sel,tag:!!t});go()}
   for(const[y0,y1]of L.boxes){parts.push({y:y0,kind:'x',tx:join(await lines(L.cut,Math.max(y0+1,L.top),L.right-1,Math.min(y1-1,L.bot),k)),clip:y0<=L.top+edge*2.5||y1>=L.bot-edge});go()}
   parts.sort((a,b)=>a.y-b.y);const cs=parts.filter(p=>p.kind==='c'),A='ABCDE',known=cs.findIndex(c=>c.lt);cs.forEach((c,j)=>{if(!c.lt&&known>=0)c.lt=A[A.indexOf(cs[known].lt)+j-known]||''});
   let last='';for(const p of parts){if(p.kind==='c'){last=p.lt;if(p.lt)o.ch[p.lt]=p}else{const l=last||(cs[0]?.lt?A[A.indexOf(cs[0].lt)-1]:'');if(l)o.ex[l]=p}}
-  const f=parts[0];if(f?.kind==='c'&&!f.clip&&(f.lt==='A'||!f.lt)&&f.y-L.top>20*L.W/1600)o.stem=join(await lines(L.cut,L.top,L.right+4,f.y-2,k));go();return o}
+  const f=parts[0];if(f?.kind==='c'&&!f.clip&&(f.lt==='A'||!f.lt)&&f.y-L.top>20*L.W/1600)o.stem=join(await lines(L.cut,L.top,stemEdge(cv,L,f.y-2),f.y-2,k));go();return o}
 const nm=t=>t.toLowerCase().replace(/[^a-z0-9]/g,''),alike=(a,b)=>{a=nm(a);b=nm(b);if(a===b)return a.length>0;if(a.length<6||b.length<6)return false;const g=t=>{const s=new Set;for(let i=0;i<t.length-1;i++)s.add(t.slice(i,i+2));return s},x=g(a),y=g(b);let k=0;x.forEach(v=>y.has(v)&&k++);return 2*k/(x.size+y.size)>.82};
 // joins two screenshots of the same scrolling text, in either order
 function weave(a,b){if(!a.length)return b;if(!b.length)return a;for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(alike(a[i].t,b[j].t)&&(i+1>=a.length||j+1>=b.length||alike(a[i+1].t,b[j+1].t))){const head=i>=j?a.slice(0,i):b.slice(0,j),A=a.slice(i),B=b.slice(j);return[...head,...(A.length>=B.length?A:B)]}return[...a,...b]}
